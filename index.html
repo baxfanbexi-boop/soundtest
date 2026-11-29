@@ -30,6 +30,7 @@
   header p { color: rgba(255,255,255,.6); margin-top: 14px; font-size: 16px; }
 
   main { max-width: 1180px; margin: 0 auto; padding: 12px 20px 180px; }
+  .card, .meta { min-width: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 26px; }
   .card { position: relative; cursor: pointer; border-radius: 18px; padding: 12px;
     background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
@@ -81,7 +82,7 @@
   footer { text-align: center; color: rgba(255,255,255,.4); font-size: 13px; padding: 10px 20px 40px; line-height: 1.7; }
 
   @media (max-width: 560px) {
-    .grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }  /* minmax(0) so long titles can't widen the columns past the screen */
     .card { padding: 8px; border-radius: 14px; }
     .play { opacity: 1; transform: none; width: 42px; height: 42px; }
     #player { grid-template-columns: 48px 1fr auto; gap: 10px; }
@@ -175,7 +176,7 @@ const sync = () => { const p = audio.duration ? audio.currentTime / audio.durati
 audio.ontimeupdate = sync; audio.onloadedmetadata = sync;
 $("bar").oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
 const state = () => { const playing = !audio.paused; $("ico").innerHTML = playing ? PAUSE : PLAY; $("toggle").setAttribute("aria-label", playing ? "Pause" : "Abspielen");
-  [...grid.children].forEach((c, j) => c.classList.toggle("playing", playing && j === cur)); };
+  [...grid.children].forEach((c, j) => { const on = playing && j === cur; c.classList.toggle("playing", on); c.querySelector(".play svg").innerHTML = on ? PAUSE : PLAY; }); };
 audio.onplay = state; audio.onpause = state; audio.onended = () => step(1);
 document.addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body && cur >= 0) { e.preventDefault(); toggle(); } });
 </script>
