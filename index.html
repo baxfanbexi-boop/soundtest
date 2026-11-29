@@ -11,36 +11,34 @@
     -webkit-font-smoothing: antialiased; overflow-x: hidden; }
   a { color: inherit; }
 
-  /* hero: the photo melts into the page instead of sitting on it as a box */
-  .hero { position: relative; max-width: 1500px; margin: 0 auto; }
-  .hero-top { position: absolute; z-index: 3; left: 0; right: 0; top: 0; text-align: center; padding: 42px 20px 0; pointer-events: none; }
+  /* hero: title above, photo below that melts into the page */
+  .hero { max-width: 1500px; margin: 0 auto; }
+  .hero-top { text-align: center; padding: 48px 20px 26px; }
   .tag { display: inline-block; font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.6);
-    border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 6px 14px; background: rgba(11,11,15,.35); backdrop-filter: blur(6px); }
-  h1 { font-size: clamp(36px, 6.5vw, 84px); font-weight: 800; letter-spacing: -.03em; margin-top: 14px; line-height: 1;
-    text-shadow: 0 6px 40px rgba(0,0,0,.6); }
-  .hint { margin-top: 10px; color: rgba(255,255,255,.65); font-size: 15px; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+    border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 6px 14px; }
+  h1 { font-size: clamp(36px, 6.5vw, 84px); font-weight: 800; letter-spacing: -.03em; margin-top: 14px; line-height: 1; }
+  .hint { margin-top: 12px; color: rgba(255,255,255,.55); font-size: 15px; }
   .stage { position: relative; }
   .stage img { display: block; width: 100%; height: auto;
-    -webkit-mask-image: radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%);
-            mask-image: radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%);
-    filter: saturate(1.05) contrast(1.04); }
-  .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(11,11,15,.85) 0%, transparent 22%, transparent 78%, #0b0b0f 100%); }
+    -webkit-mask-image: radial-gradient(ellipse 75% 80% at 50% 50%, #000 60%, transparent 100%);
+            mask-image: radial-gradient(ellipse 75% 80% at 50% 50%, #000 60%, transparent 100%); }
+  /* clickable shapes traced around each item: invisible until hovered */
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hit { fill: transparent; stroke: transparent; cursor: pointer; transition: fill .25s, stroke .25s; outline: none; }
+  .hit.line { fill: none; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
+  .hit:not(.line) { stroke-width: 5; stroke-linejoin: round; }
+  .hit:hover, .hit:focus-visible, .hit.on { stroke: rgba(255,255,255,.95); fill: rgba(255,255,255,.07); filter: drop-shadow(0 0 14px rgba(190,160,255,.9)); }
+  .hit.line:hover, .hit.line:focus-visible, .hit.line.on { stroke: rgba(255,255,255,.35); fill: none; }
+  #tip { position: fixed; z-index: 5; pointer-events: none; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+    background: rgba(15,15,20,.88); backdrop-filter: blur(8px); opacity: 0; transition: opacity .15s; white-space: nowrap; }
 
-  /* hotspots: invisible areas over each item, a pulsing dot marks them */
-  .spot { position: absolute; z-index: 2; cursor: pointer; border-radius: 14px; border: 0; background: transparent;
-    transition: background .25s, box-shadow .25s; }
-  .spot:hover, .spot:focus-visible { background: rgba(255,255,255,.08); box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 0 40px rgba(170,140,255,.35); outline: none; }
-  .spot .dot { position: absolute; left: var(--dx, 50%); top: var(--dy, 50%); width: 18px; height: 18px; margin: -9px 0 0 -9px;
-    border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.25), 0 4px 14px rgba(0,0,0,.6); }
-  .spot .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #fff; animation: ping 2.2s ease-out infinite; }
-  .spot .lbl { position: absolute; left: var(--dx, 50%); top: var(--dy, 50%); transform: translate(-50%, -150%); white-space: nowrap;
-    font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(15,15,20,.85); backdrop-filter: blur(8px);
-    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
-  .spot:hover .lbl, .spot:focus-visible .lbl { opacity: 1; transform: translate(-50%, -175%); }
-  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
-  .spot.back { z-index: 1; }
-
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+  .gallery img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 16px; display: block; cursor: zoom-in;
+    transition: transform .3s; }
+  .gallery img:hover { transform: scale(1.015); }
+  #lightbox { position: fixed; inset: 0; z-index: 20; background: rgba(5,5,8,.92); display: none; place-items: center; padding: 20px; cursor: zoom-out; }
+  #lightbox.open { display: grid; }
+  #lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
   main { max-width: 1180px; margin: 0 auto; padding: 10px 20px 60px; }
   h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 40px 0 6px; }
   .sub { color: rgba(255,255,255,.55); margin-bottom: 20px; }
@@ -48,7 +46,8 @@
   .card { cursor: pointer; border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
     transition: transform .3s cubic-bezier(.2,.8,.2,1), border-color .3s; min-width: 0; text-align: left; color: inherit; font: inherit; }
   .card:hover, .card:focus-visible { transform: translateY(-5px); border-color: rgba(255,255,255,.2); outline: none; }
-  .card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  .card img { width: 100%; aspect-ratio: 4/3; object-fit: contain; display: block; padding: 18px;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.09), transparent 70%); }
   .card div { padding: 12px 14px 14px; }
   .card b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card span { font-size: 13px; color: rgba(255,255,255,.55); }
@@ -69,7 +68,8 @@
     border: 1px solid rgba(255,255,255,.1); box-shadow: 0 30px 90px rgba(0,0,0,.6);
     display: grid; grid-template-columns: 1fr 1fr; transform: translateY(24px) scale(.98); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
   .sheet.open .panel { transform: none; }
-  .panel img { width: 100%; height: 100%; min-height: 300px; object-fit: cover; display: block; }
+  .panel img { width: 100%; height: 100%; min-height: 300px; object-fit: contain; display: block; padding: 28px;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.1), transparent 70%); }
   .info { padding: 30px 28px; position: relative; }
   .info .kat { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.5); }
   .info h3 { font-size: 28px; line-height: 1.15; margin-top: 8px; letter-spacing: -.01em; }
@@ -86,12 +86,8 @@
   .x:hover { background: rgba(255,255,255,.16); }
 
   @media (max-width: 700px) {
-    .hero-top { position: static; padding: 34px 20px 4px; }
-    .stage img { -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 85%, transparent);
-                         mask-image: linear-gradient(180deg, transparent, #000 12%, #000 85%, transparent); }
-    .stage::after { display: none; }
-    .spot .dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
-    .spot .lbl { display: none; }
+    .hero-top { padding: 34px 20px 14px; }
+    .stage img { -webkit-mask-image: linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .panel { grid-template-columns: 1fr; }
     .panel img { min-height: 0; aspect-ratio: 4/3; }
@@ -105,9 +101,9 @@
   <div class="hero-top">
     <span class="tag">Mein Setup</span>
     <h1>Schreibtisch</h1>
-    <p class="hint">Tippe auf ein Teil, um mehr zu erfahren</p>
+    <p class="hint">Fahr über ein Teil im Bild oder tippe es an</p>
   </div>
-  <div class="stage" id="stage"><img src="setup.jpg" alt="Mein Schreibtisch-Setup" width="2000" height="1126"></div>
+  <div class="stage"><img src="foto1.jpg" alt="Mein Schreibtisch-Setup" width="1600" height="901"><svg id="shapes" viewBox="0 0 2000 1126" preserveAspectRatio="none"></svg></div><div id="tip"></div>
 </section>
 
 <main>
@@ -115,10 +111,14 @@
     <span class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
     <span><h3>Soundtest anhören</h3><p>8 Songs, über das Soundsystem mit dem Handy aufgenommen.</p></span>
   </a>
+  <h2>Weitere Ansichten</h2>
+  <p class="sub">Der Schreibtisch aus verschiedenen Winkeln.</p>
+  <div class="gallery" id="gallery"></div>
   <h2>Alle Teile</h2>
   <p class="sub">Auch die, die man auf dem Foto nicht sieht.</p>
   <div class="grid" id="grid"></div>
 </main>
+<div id="lightbox"><img alt=""></div>
 <footer>Alles selbst zusammengestellt.</footer>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
@@ -136,71 +136,96 @@
 </div>
 
 <script>
-// box = [x, y, w, h] in % of the photo; dot = marker position inside the box (%); back = sits behind other spots
+// shape = outline traced in the 2000×1126 setup photo; line = thin parts (lamp arm) drawn as a thick stroke
 const ITEMS = [
-  { id: "monitor", kat: "Monitor", name: "Samsung SyncMaster 245B", img: "p-monitor.jpg", box: [0, 21, 41, 52], dot: [50, 45],
-    text: "24-Zoll-Monitor mit 1920 × 1200 Pixeln im 16:10-Format. Steht schräg zur Mitte gedreht links auf dem Tisch.",
-    facts: [["Diagonale", "24 Zoll (61 cm)"], ["Auflösung", "1920 × 1200"], ["Fuß", "rund, Ø 25 cm"]] },
-  { id: "laptop", kat: "Laptop", name: "Lenovo IdeaPad 5 15ITL05", img: "p-laptop.jpg", box: [47.5, 39, 20, 29], dot: [50, 40],
-    text: "Das Herz des Setups. Aluminiumgehäuse in Graphitgrau, Intel Core der 11. Generation, Laden über USB-C.",
-    facts: [["Modell", "82FG009BGE"], ["Display", "15,6 Zoll, Full HD"], ["Maße", "35,7 × 23,3 × 1,8 cm"]] },
-  { id: "tastatur", kat: "Tastatur", name: "KOORUI 75 % Mechanische Tastatur", img: "p-tastatur.jpg", box: [47, 70, 25, 9], dot: [50, 50],
-    text: "Kompakte 75-%-Tastatur mit deutschem Layout, Drehknopf für die Lautstärke und kaltweißer Beleuchtung.",
-    facts: [["Layout", "Deutsch (QWERTZ), 75 %"], ["Extra", "Drehknopf"], ["Maße", "32,5 × 13,5 × 2 cm"]],
-    buy: ["Amazon", "https://www.amazon.de/dp/B0CJLMR1FZ"] },
-  { id: "maus", kat: "Maus", name: "ASUS TUF Gaming M3 Gen II", img: "p-maus.jpg", box: [79.5, 70, 8, 10], dot: [50, 50],
-    text: "Ultraleichte Gaming-Maus mit nur 59 g, wasser- und staubgeschützt nach IP56, beleuchtetes TUF-Logo.",
-    facts: [["Gewicht", "59 g"], ["Sensor", "bis 8000 dpi"], ["Maße", "12,3 × 6,8 × 4 cm"]],
-    buy: ["ASUS", "https://www.asus.com/de/accessories/mice-and-mouse-pads/tuf-gaming/tuf-gaming-m3-gen-ii/"] },
-  { id: "mauspad", kat: "Mauspad", name: "NATOL NT-MP01 XXL", img: "p-mauspad.jpg", box: [36, 70, 64, 23], dot: [92, 72], back: true,
+  { id: "mauspad", kat: "Mauspad", name: "NATOL NT-MP01 XXL", img: "d-mauspad.png",
+    shapes: ["720,1045 792,800 2000,786 2000,1032"],
     text: "Großes Schreibtisch-Mauspad aus Neopren mit vernähtem Rand, unter Tastatur und Maus.",
     facts: [["Maße", "80 × 30 × 0,4 cm"], ["Material", "Neopren, Stoff"]],
     buy: ["Amazon", "https://www.amazon.de/s?k=NATOL+NT-MP01+Mauspad"] },
-  { id: "controller", kat: "Controller", name: "GameSir Nova 2 Lite", img: "p-controller.jpg", box: [22.5, 67, 11, 12], dot: [50, 50],
+  { id: "monitor", kat: "Monitor", name: "Samsung SyncMaster 245B", img: "d-monitor.png",
+    shapes: ["0,246 800,228 818,585 640,640 640,742 560,790 480,800 470,828 335,826 330,792 125,796 0,802"],
+    text: "24-Zoll-Monitor mit 1920 × 1200 Pixeln im 16:10-Format, links auf dem Tisch zur Mitte gedreht.",
+    facts: [["Diagonale", "24 Zoll (61 cm)"], ["Auflösung", "1920 × 1200"], ["Fuß", "rund, Ø 25 cm"]] },
+  { id: "laptop", kat: "Laptop", name: "Lenovo IdeaPad 5 15ITL05", img: "d-laptop.png",
+    shapes: ["956,456 1347,446 1350,672 1396,698 1402,754 954,756"],
+    text: "Das Herz des Setups. Aluminiumgehäuse in Graphitgrau, Intel Core der 11. Generation, Laden über USB-C.",
+    facts: [["Modell", "82FG009BGE"], ["Display", "15,6 Zoll, Full HD"], ["Maße", "35,7 × 23,3 × 1,8 cm"]] },
+  { id: "tastatur", kat: "Tastatur", name: "KOORUI 75 % Mechanische Tastatur", img: "d-tastatur.png",
+    shapes: ["952,758 1350,754 1404,756 1430,840 1434,886 952,888"],
+    text: "Kompakte 75-%-Tastatur mit deutschem Layout, Drehknopf für die Lautstärke und kaltweißer Beleuchtung.",
+    facts: [["Layout", "Deutsch (QWERTZ), 75 %"], ["Extra", "Drehknopf"], ["Maße", "32,5 × 13,5 × 2 cm"]],
+    buy: ["Amazon", "https://www.amazon.de/dp/B0CJLMR1FZ"] },
+  { id: "maus", kat: "Maus", name: "ASUS TUF Gaming M3 Gen II", img: "d-maus.png",
+    shapes: ["1600,812 1652,800 1700,808 1722,830 1740,872 1736,896 1700,902 1660,892 1630,868 1604,840"],
+    text: "Ultraleichte Gaming-Maus mit nur 59 g, wasser- und staubgeschützt nach IP56, beleuchtetes TUF-Logo.",
+    facts: [["Gewicht", "59 g"], ["Sensor", "bis 8000 dpi"], ["Maße", "12,3 × 6,8 × 4 cm"]],
+    buy: ["ASUS", "https://www.asus.com/de/accessories/mice-and-mouse-pads/tuf-gaming/tuf-gaming-m3-gen-ii/"] },
+  { id: "controller", kat: "Controller", name: "GameSir Nova 2 Lite", img: "d-controller.png",
+    shapes: ["456,795 500,772 560,766 640,768 668,795 674,828 650,840 610,818 540,818 505,850 500,888 470,892 455,860"],
     text: "Kabelloser Controller für PC, Switch und Handy mit Hall-Effekt-Sticks, die nicht driften.",
     facts: [["Verbindung", "2,4 GHz, Bluetooth, Kabel"], ["Sticks", "Hall-Effekt"], ["Farbe", "Midnight Gray"]],
     buy: ["GameSir", "https://gamesir.com/products/gamesir-nova-2-lite"] },
-  { id: "lg-satellit", kat: "Lautsprecher", name: "LG S72B1-S Satelliten", img: "p-lg-satellit.jpg", box: [31.5, 55, 8.5, 17], dot: [50, 45],
+  { id: "lg-satellit", kat: "Lautsprecher", name: "LG S72B1-S Satelliten", img: "d-lg-satellit.png",
+    shapes: ["640,632 768,618 772,700 790,760 800,810 702,816 696,782 652,756",
+             "1545,580 1672,573 1668,700 1666,766 1546,768 1540,720"],
     text: "Die glänzenden Satelliten aus der LG-Heimkinoanlage BH7220B, auf kippbaren Standfüßen.",
     facts: [["Herkunft", "LG BH7220B (5.1)"], ["Maße", "9 × 7,5 × 11,5 cm"], ["Zustand", "gebraucht"]] },
-  { id: "logitech", kat: "Lautsprecher", name: "Logitech Z906 Satelliten", img: "p-logitech.jpg", box: [38, 50, 7.5, 19], dot: [50, 45],
+  { id: "logitech", kat: "Lautsprecher", name: "Logitech Z906 Satelliten", img: "d-logitech.png",
+    shapes: ["774,582 802,570 862,568 890,590 904,700 900,760 868,776 792,772 778,720",
+             "1420,565 1446,546 1540,546 1556,572 1556,730 1522,742 1440,742 1420,712"],
     text: "THX-zertifizierte Satelliten aus dem Logitech-Z906-System, je einer links und rechts.",
     facts: [["System", "Logitech Z906 5.1, 500 W RMS"], ["Maße", "10 × 9,4 × 16,6 cm"], ["Zertifikat", "THX"]],
     buy: ["Logitech", "https://www.logitech.com/de-de/products/speakers/z906-surround-sound-system.980-000468.html"] },
-  { id: "logitech", kat: "Lautsprecher", name: "Logitech Z906 Satelliten", box: [71, 48, 7.5, 18], dot: [50, 45], dup: true },
-  { id: "lg-satellit", kat: "Lautsprecher", name: "LG S72B1-S Satelliten", box: [77.5, 51, 7.5, 17], dot: [50, 45], dup: true },
-  { id: "lampe", kat: "Lampe", name: "Ultra Light UL0019 LED-Klemmleuchte", img: "p-lampe.jpg", box: [49.5, 8, 41, 6], dot: [16, 50],
+  { id: "lampe", kat: "Lampe", name: "Ultra Light UL0019 LED-Klemmleuchte", img: "d-lampe.png",
+    shapes: ["1002,106 1240,100 1300,102 1350,112 1346,128 1240,130 1004,132"],
+    line: "M1300,110 C1520,98 1660,112 1712,190 C1755,260 1742,380 1732,470 L1722,590 L1712,708",
     text: "Dimmbare LED-Schreibtischleuchte mit Schwanenhals, Tischklemme, 3 Lichtfarben und 5 Helligkeitsstufen.",
     facts: [["Leistung", "9 W LED"], ["Lichtfarben", "3"], ["Helligkeit", "5 Stufen"]] },
-  { id: "lampe", kat: "Lampe", name: "Ultra Light UL0019 LED-Klemmleuchte", box: [84, 14, 5, 52], dot: [50, 60], dup: true },
-  { id: "subwoofer", kat: "Subwoofer", name: "LG Subwoofer (BH7220B)", img: "p-subwoofer.jpg", hidden: true,
-    text: "Der passive Subwoofer aus der LG-Anlage, in Hochglanzschwarz. Steht neben dem Tisch auf dem Boden.",
+  { id: "subwoofer", kat: "Subwoofer", name: "LG Subwoofer (BH7220B)", img: "d-subwoofer.png", hidden: true,
+    text: "Der passive Subwoofer aus der LG-Anlage in Hochglanzschwarz. Steht neben dem Tisch auf dem Boden.",
     facts: [["Herkunft", "LG BH7220B (5.1)"], ["Zustand", "gebraucht"]] },
-  { id: "verstaerker", kat: "Verstärker", name: "DIY-Verstärker (Genius SW-2.1 850)", img: "p-verstaerker.jpg", hidden: true,
+  { id: "verstaerker", kat: "Verstärker", name: "DIY-Verstärker (Genius SW-2.1 850)", img: "d-verstaerker.png", hidden: true,
     text: "Umgebaut aus einem Genius SW-2.1 850: Subwoofer ausgebaut, Gehäuse halbiert und unter die Tischplatte geschraubt. Er treibt den LG-Subwoofer an.",
     facts: [["Basis", "Genius SW-2.1 850"], ["Maße", "17 × 12,5 × 20 cm"], ["Ort", "unter dem Tisch"]] },
 ];
-const BY_ID = {}; ITEMS.forEach(i => { if (!i.dup) BY_ID[i.id] = i; });
+const BY_ID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("shapes"), tip = document.getElementById("tip");
 
-const stage = document.getElementById("stage");
-ITEMS.filter(i => i.box).sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0)).forEach(i => {
-  const s = document.createElement("button"); const [x, y, w, h] = i.box;
-  s.className = "spot" + (i.back ? " back" : ""); s.setAttribute("aria-label", i.name);
-  s.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;--dx:${i.dot[0]}%;--dy:${i.dot[1]}%`;
-  s.innerHTML = `<span class="dot"></span><span class="lbl">${i.name}</span>`;
-  s.onclick = () => open(i.id); stage.appendChild(s);
+// one group per item, so hovering one speaker lights up its twin too
+ITEMS.filter(i => i.shapes).forEach(i => {
+  const g = document.createElementNS(NS, "g");
+  const parts = i.shapes.map(p => { const e = document.createElementNS(NS, "polygon"); e.setAttribute("points", p); return e; });
+  if (i.line) { const e = document.createElementNS(NS, "path"); e.setAttribute("d", i.line); e.classList.add("line"); parts.push(e); }
+  parts.forEach((e, k) => {
+    e.classList.add("hit"); g.appendChild(e);
+    if (k === 0) { e.setAttribute("tabindex", "0"); e.setAttribute("role", "button"); e.setAttribute("aria-label", i.name); }
+    e.addEventListener("mouseenter", () => { parts.forEach(p => p.classList.add("on")); tip.textContent = i.name; tip.style.opacity = 1; });
+    e.addEventListener("mouseleave", () => { parts.forEach(p => p.classList.remove("on")); tip.style.opacity = 0; });
+    e.addEventListener("mousemove", ev => { tip.style.left = ev.clientX + 14 + "px"; tip.style.top = ev.clientY + 16 + "px"; });
+    e.addEventListener("click", () => open(i.id));
+    e.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(i.id); } });
+  });
+  svg.appendChild(g);
 });
 
 const grid = document.getElementById("grid");
-Object.values(BY_ID).forEach(i => {
+ITEMS.slice().sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)).forEach(i => {
   const c = document.createElement("button"); c.className = "card";
   c.innerHTML = `<img src="${i.img}" alt="" loading="lazy"><div><b>${i.name}</b><span>${i.kat}${i.hidden ? " · nicht im Bild" : ""}</span></div>`;
   c.onclick = () => open(i.id); grid.appendChild(c);
 });
 
+const gal = document.getElementById("gallery"), lb = document.getElementById("lightbox");
+["foto2.jpg", "foto3.jpg", "foto1.jpg", "foto6.jpg", "foto4.jpg", "foto5.jpg"].forEach(src => {
+  const im = document.createElement("img"); im.src = src; im.loading = "lazy"; im.alt = "Setup-Foto";
+  im.onclick = () => { lb.querySelector("img").src = src; lb.classList.add("open"); }; gal.appendChild(im);
+});
+lb.onclick = () => lb.classList.remove("open");
+
 const sheet = document.getElementById("sheet"); let last = null;
 function open(id) {
-  const i = BY_ID[id]; last = document.activeElement;
+  const i = BY_ID[id]; last = document.activeElement; tip.style.opacity = 0;
   document.getElementById("sImg").src = i.img; document.getElementById("sKat").textContent = i.kat;
   document.getElementById("sTitle").textContent = i.name; document.getElementById("sText").textContent = i.text;
   document.getElementById("sFacts").innerHTML = i.facts.map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`).join("");
@@ -212,7 +237,7 @@ function open(id) {
 function close() { sheet.classList.remove("open"); if (last) last.focus(); }
 document.getElementById("close").onclick = close;
 sheet.onclick = e => { if (e.target === sheet) close(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { close(); lb.classList.remove("open"); } });
 </script>
 </body>
 </html>
