@@ -28,7 +28,8 @@
   .edge { fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke;
     pointer-events: none; opacity: 0; transition: opacity .2s; filter: drop-shadow(0 0 5px rgba(190,160,255,.95)) drop-shadow(0 0 14px rgba(190,160,255,.6)); }
   .fillh { fill: rgba(255,255,255,.06); pointer-events: none; opacity: 0; transition: opacity .2s; }
-  g.on .edge, g.on .fillh { opacity: 1; }  #tip { position: fixed; z-index: 5; pointer-events: none; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+  g.on .edge, g.on .fillh, g:focus-visible .edge { opacity: 1; }
+  .stage svg g { outline: none; }   /* no browser focus box after closing the popup; keyboard focus shows the glow instead */  #tip { position: fixed; z-index: 5; pointer-events: none; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
     background: rgba(15,15,20,.88); backdrop-filter: blur(8px); opacity: 0; transition: opacity .15s; white-space: nowrap; }
 
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
