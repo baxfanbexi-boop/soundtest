@@ -31,6 +31,8 @@
   line { stroke: rgba(255,255,255,.55); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
   line.act { stroke: #fff; } line.hid { stroke: #ffd400; stroke-dasharray: 6 4; }
   line.pick { stroke-width: 14; stroke: transparent; cursor: pointer; }
+  /* only the clickable helpers take clicks; other items' outlines lying on top (e.g. speakers over the monitor) must not block them */
+  polygon, line:not(.pick) { pointer-events: none; }
   .yel line.pick:hover { stroke: rgba(255,212,0,.35); }
   .yel svg { cursor: pointer; }
   circle { fill: #fff; stroke: #a58bff; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
@@ -52,7 +54,10 @@
   </ul>
   <div class="items" id="items"></div>
   <div class="row"><button id="modePts" class="main">Punkte setzen</button><button id="modeYel">Gelbe Linie</button></div>
+  <div class="row"><button id="modeTog">Linie weiß/gelb</button><button id="modeIns">Punkt einfügen</button></div>
+  <p id="modeHelp"></p>
   <div class="row"><button id="newShape">Neue Form</button><button id="clearShape">Form leeren</button></div>
+  <div class="row"><button id="copyOne">Aktuelle Form kopieren</button></div>
   <div class="row"><button class="main" id="copy">Fertig: kopieren</button></div>
   <div id="msg"></div>
   <p>Alles wird automatisch im Browser gespeichert. Am Ende auf „Fertig: kopieren“ drücken und mir den Text in den Chat einfügen.</p>
@@ -91,12 +96,23 @@ function draw() {
     pts.forEach((q, k) => { const n = pts[(k + 1) % pts.length];
       const mk = cls => { const l = document.createElementNS(NS, "line"); l.setAttribute("x1", q[0]); l.setAttribute("y1", q[1]); l.setAttribute("x2", n[0]); l.setAttribute("y2", n[1]); cls.forEach(c => c && l.classList.add(c)); svg.appendChild(l); return l; };
       mk([q[2] ? "hid" : "", id === cur ? "act" : ""]);
+      // in the two line modes, a wide invisible hit line lets you click existing edges of the selected item
+      if (id === cur && (mode === "tog" || mode === "ins")) {
+        const h = mk(["pick"]);
+        h.addEventListener("mousedown", e => { if (e.button !== 0 || space) return; e.stopPropagation();
+          if (mode === "tog") q[2] = q[2] ? 0 : 1;
+          else { const p = toPhoto(e); pts.splice(k + 1, 0, [p[0], p[1], q[2] ? 1 : 0]); }   // new point keeps the edge's colour
+          save(); draw(); });
+      }
     });
   }));
-  const r = 2000 / svg.getBoundingClientRect().width * 6;   // dot radius = 6 screen px
+  // in the line modes the dots must not swallow clicks: with dense outlines they cover most of each short edge
+  const lineMode = mode === "tog" || mode === "ins";
+  const r = 2000 / svg.getBoundingClientRect().width * (lineMode ? 3 : 6);   // dot radius in screen px
   data[cur].forEach((pts, si) => pts.forEach((q, pi) => {
     const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]); c.setAttribute("r", r);
     if (pi === 0) c.classList.add("first");
+    if (lineMode) c.style.pointerEvents = "none";
     c.addEventListener("mousedown", e => { if (e.button === 0) { drag = [si, pi]; e.stopPropagation(); } });
     svg.appendChild(c);
   }));
@@ -104,7 +120,7 @@ function draw() {
 }
 const toPhoto = e => { const b = svg.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * 2000), Math.round((e.clientY - b.top) / b.height * 1126)]; };
 svg.addEventListener("mousedown", e => {
-  if (e.button !== 0 || drag || space) return;
+  if (e.button !== 0 || drag || space || mode === "tog" || mode === "ins") return;
   const pts = data[cur][shape]; pts.push(toPhoto(e));
   if (mode === "yel" && pts.length > 1) pts[pts.length - 2][2] = 1;   // line from the previous point to this one is hidden
   save(); draw();
@@ -120,6 +136,13 @@ main.addEventListener("contextmenu", e => {
 document.addEventListener("keydown", e => { if (e.ctrlKey && e.key.toLowerCase() === "z") { data[cur][shape].pop(); save(); draw(); } });
 document.getElementById("newShape").onclick = () => { data[cur].push([]); shape = data[cur].length - 1; save(); draw(); };
 document.getElementById("clearShape").onclick = () => { data[cur][shape] = []; save(); draw(); };
+// copies only the selected item, in the same format, so it can be merged into the existing outlines
+document.getElementById("copyOne").onclick = async () => {
+  const txt = "UMRISSE " + JSON.stringify({ [cur]: data[cur].filter(s => s.length >= 3) });
+  const name = ITEMS.find(([id]) => id === cur)[1];
+  try { await navigator.clipboard.writeText(txt); document.getElementById("msg").textContent = `${name} kopiert. Jetzt in den Chat einfügen.`; }
+  catch { prompt("Diesen Text kopieren:", txt); }
+};
 document.getElementById("copy").onclick = async () => {
   const out = {}; ITEMS.forEach(([id]) => { out[id] = data[id].filter(s => s.length >= 3); });
   const txt = "UMRISSE " + JSON.stringify(out);
@@ -136,8 +159,15 @@ window.addEventListener("mouseup", () => { pan = null; document.body.classList.r
 document.addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); space = true; document.body.classList.add("hand"); } });
 document.addEventListener("keyup", e => { if (e.code === "Space") { e.preventDefault(); space = false; document.body.classList.remove("hand"); } });
 document.querySelectorAll("aside button").forEach(b => b.addEventListener("mouseup", () => b.blur()));
-const setMode = m => { mode = m; document.body.classList.toggle("yel", m === "yel"); document.getElementById("modePts").className = m === "pts" ? "main" : ""; document.getElementById("modeYel").className = m === "yel" ? "main" : ""; draw(); };
-document.getElementById("modePts").onclick = () => setMode("pts"); document.getElementById("modeYel").onclick = () => setMode("yel");
+const MODES = { pts: ["modePts", "Klick ins Bild setzt einen neuen Punkt am Ende."],
+  yel: ["modeYel", "Neue Punkte am Ende, die Linie dorthin ist gelb."],
+  tog: ["modeTog", "Klick auf eine vorhandene Linie schaltet sie zwischen weiß und gelb um."],
+  ins: ["modeIns", "Klick auf eine vorhandene Linie fügt dort einen Punkt dazwischen ein."] };
+const setMode = m => { mode = m; document.body.classList.toggle("yel", m === "tog" || m === "ins");
+  for (const k in MODES) document.getElementById(MODES[k][0]).className = k === m ? "main" : "";
+  document.getElementById("modeHelp").textContent = MODES[m][1]; draw(); };
+for (const k in MODES) document.getElementById(MODES[k][0]).onclick = () => setMode(k);
+setMode("pts");
 function fit() { const b = main.getBoundingClientRect(); zoom = Math.min(b.width / 1600, b.height / 901) * 0.96; ox = (b.width - 1600 * zoom) / 2; oy = (b.height - 901 * zoom) / 2; view(); }
 window.addEventListener("resize", fit);
 document.getElementById("photo").onload = fit; if (document.getElementById("photo").complete) fit();
