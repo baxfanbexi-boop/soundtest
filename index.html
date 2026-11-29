@@ -22,14 +22,11 @@
   .stage img { display: block; width: 100%; height: auto;
     -webkit-mask-image: radial-gradient(ellipse 75% 80% at 50% 50%, #000 60%, transparent 100%);
             mask-image: radial-gradient(ellipse 75% 80% at 50% 50%, #000 60%, transparent 100%); }
-  /* clickable shapes traced around each item: invisible until hovered */
-  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .hit { fill: transparent; stroke: transparent; cursor: pointer; transition: fill .25s, stroke .25s; outline: none; }
-  .hit.line { fill: none; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
-  .hit:not(.line) { stroke-width: 5; stroke-linejoin: round; }
-  .hit:hover, .hit:focus-visible, .hit.on { stroke: rgba(255,255,255,.95); fill: rgba(255,255,255,.07); filter: drop-shadow(0 0 14px rgba(190,160,255,.9)); }
-  .hit.line:hover, .hit.line:focus-visible, .hit.line.on { stroke: rgba(255,255,255,.35); fill: none; }
-  #tip { position: fixed; z-index: 5; pointer-events: none; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+  /* hover: pixel-exact outline of the item (traced from the photo), glowing */
+  #outlines img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0;
+    transition: opacity .2s; filter: drop-shadow(0 0 6px rgba(190,160,255,.95)) drop-shadow(0 0 16px rgba(190,160,255,.6)); }
+  #outlines img.on { opacity: 1; }
+  .stage.hot { cursor: pointer; }  #tip { position: fixed; z-index: 5; pointer-events: none; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
     background: rgba(15,15,20,.88); backdrop-filter: blur(8px); opacity: 0; transition: opacity .15s; white-space: nowrap; }
 
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
@@ -120,7 +117,7 @@
     <h1>Schreibtisch</h1>
     <p class="hint">Fahr über ein Teil im Bild oder tippe es an</p>
   </div>
-  <div class="stage"><img src="foto1.jpg" alt="Mein Schreibtisch-Setup" width="1600" height="901"><svg id="shapes" viewBox="0 0 2000 1126" preserveAspectRatio="none"></svg></div><div id="tip"></div>
+  <div class="stage"><img src="foto1.jpg" alt="Mein Schreibtisch-Setup" width="1600" height="901"><div id="outlines"></div></div><div id="tip"></div>
 </section>
 
 <main>
@@ -215,25 +212,29 @@ const UVP = { laptop: 'ca. 800 €', monitor: 'ca. 590 €', tastatur: '47,39 �
   verstaerker: 'ca. 40 € (Genius SW-2.1 850)', lampe: 'ca. 30 €' };
 ITEMS.forEach(i => i.facts.unshift(['UVP bei Release', UVP[i.id]]));
 const BY_ID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("shapes"), tip = document.getElementById("tip");
-
-// one group per item, so hovering one speaker lights up its twin too
-ITEMS.filter(i => i.shapes).forEach(i => {
-  const g = document.createElementNS(NS, "g");
-  const parts = i.shapes.map(p => { const e = document.createElementNS(NS, "polygon"); e.setAttribute("points", p); return e; });
-  if (i.line) { const e = document.createElementNS(NS, "path"); e.setAttribute("d", i.line); e.classList.add("line"); parts.push(e); }
-  parts.forEach((e, k) => {
-    e.classList.add("hit"); g.appendChild(e);
-    if (k === 0) { e.setAttribute("tabindex", "0"); e.setAttribute("role", "button"); e.setAttribute("aria-label", i.name); }
-    e.addEventListener("mouseenter", () => { parts.forEach(p => p.classList.add("on")); tip.textContent = i.name; tip.style.opacity = 1; });
-    e.addEventListener("mouseleave", () => { parts.forEach(p => p.classList.remove("on")); tip.style.opacity = 0; });
-    e.addEventListener("mousemove", ev => { tip.style.left = ev.clientX + 14 + "px"; tip.style.top = ev.clientY + 16 + "px"; });
-    e.addEventListener("click", () => open(i.id));
-    e.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(i.id); } });
-  });
-  svg.appendChild(g);
-});
-
+// hit testing with a small id map (ids.png): red channel / 20 = position in ORDER, 0 = nothing
+const ORDER = ["mauspad", "monitor", "laptop", "tastatur", "maus", "controller", "lg-satellit", "logitech", "lampe"];
+const stage = document.querySelector(".stage"), outl = document.getElementById("outlines"), tip = document.getElementById("tip");
+const OUT = {}; ORDER.forEach(id => { const im = new Image(); im.src = `o-${id}.png`; im.alt = ""; outl.appendChild(im); OUT[id] = im; });
+let idmap = null; const mapImg = new Image();
+mapImg.onload = () => { const c = document.createElement("canvas"); c.width = mapImg.width; c.height = mapImg.height;
+  const x = c.getContext("2d"); x.drawImage(mapImg, 0, 0); idmap = { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data }; };
+mapImg.src = "ids.png";
+function itemAt(ev) {
+  if (!idmap) return null; const r = stage.getBoundingClientRect();
+  const px = Math.floor((ev.clientX - r.left) / r.width * idmap.w), py = Math.floor((ev.clientY - r.top) / r.height * idmap.h);
+  if (px < 0 || py < 0 || px >= idmap.w || py >= idmap.h) return null;
+  const k = Math.round(idmap.d[(py * idmap.w + px) * 4] / 20); return k ? ORDER[k - 1] : null;
+}
+let hot = null;
+function setHot(id, ev) {
+  if (id !== hot) { if (hot) OUT[hot].classList.remove("on"); if (id) OUT[id].classList.add("on"); hot = id; stage.classList.toggle("hot", !!id); }
+  if (id && ev) { tip.textContent = BY_ID[id].name; tip.style.opacity = 1; tip.style.left = ev.clientX + 14 + "px"; tip.style.top = ev.clientY + 16 + "px"; }
+  else tip.style.opacity = 0;
+}
+stage.addEventListener("mousemove", ev => setHot(itemAt(ev), ev));
+stage.addEventListener("mouseleave", () => setHot(null));
+stage.addEventListener("click", ev => { const id = itemAt(ev); if (id) open(id); });
 const grid = document.getElementById("grid");
 ITEMS.slice().sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0)).forEach(i => {
   const c = document.createElement("button"); c.className = "card";
