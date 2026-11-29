@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umriss-Editor</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #0b0b0f; color: #eee; display: grid; grid-template-columns: 290px 1fr; height: 100vh; }
+  aside { padding: 18px; border-right: 1px solid #222; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 18px; } p, li { font-size: 13px; color: #aaa; line-height: 1.5; }
+  ul { padding-left: 16px; }
+  .items { display: grid; gap: 6px; }
+  .items button { text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid #2a2a33; background: #16161c; color: #ddd; cursor: pointer; font: inherit; font-size: 14px; display: flex; justify-content: space-between; }
+  .items button.act { border-color: #a58bff; background: #241d3a; color: #fff; }
+  .items small { color: #888; display: flex; align-items: center; gap: 8px; }
+  .items .del { font-style: normal; padding: 2px 6px; border-radius: 6px; cursor: pointer; opacity: .6; }
+  .items .del:hover { opacity: 1; background: rgba(255,80,80,.3); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row button { flex: 1; padding: 10px; border-radius: 10px; border: 0; cursor: pointer; font: inherit; font-weight: 600; background: #2a2a33; color: #fff; }
+  .row button.main { background: #fff; color: #111; }
+  #msg { font-size: 13px; color: #8f8; min-height: 18px; }
+  main { position: relative; overflow: hidden; }
+  body.hand main, body.hand main svg, body.hand circle { cursor: grab; }
+  body.grabbing main, body.grabbing main svg, body.grabbing circle { cursor: grabbing; }
+  #wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #wrap img { display: block; width: 1600px; user-select: none; -webkit-user-drag: none; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  polygon { fill: rgba(165,139,255,.14); stroke: none; }
+  polygon.act { fill: rgba(165,139,255,.26); }
+  line { stroke: rgba(255,255,255,.55); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  line.act { stroke: #fff; } line.hid { stroke: #ffd400; stroke-dasharray: 6 4; }
+  line.pick { stroke-width: 14; stroke: transparent; cursor: pointer; }
+  .yel line.pick:hover { stroke: rgba(255,212,0,.35); }
+  .yel svg { cursor: pointer; }
+  circle { fill: #fff; stroke: #a58bff; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
+  circle.first { fill: #a58bff; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Umriss-Editor</h1>
+  <ul>
+    <li>Teil links auswählen.</li>
+    <li><b>Klick</b> ins Bild setzt einen Punkt.</li>
+    <li>Punkte mit der Maus <b>ziehen</b> zum Verschieben.</li>
+    <li><b>Rechtsklick</b> auf einen Punkt löscht ihn.</li>
+    <li><b>Strg+Z</b> nimmt den letzten Punkt zurück.</li>
+    <li>Bei zwei Lautsprechern: „Neue Form“ für den zweiten.</li>
+    <li><b>Mausrad</b> zoomt ins Bild, <b>mittlere Maustaste</b> oder <b>Leertaste + ziehen</b> verschiebt.</li>
+    <li>Modus <b>„Gelbe Linie“</b>: Punkte setzen wie sonst, aber die Linie zum neuen Punkt ist gelb. Gelbe Linien werden auf der Webseite nicht gezeichnet (z. B. wo etwas vor dem Monitor steht).</li>
+  </ul>
+  <div class="items" id="items"></div>
+  <div class="row"><button id="modePts" class="main">Punkte setzen</button><button id="modeYel">Gelbe Linie</button></div>
+  <div class="row"><button id="newShape">Neue Form</button><button id="clearShape">Form leeren</button></div>
+  <div class="row"><button class="main" id="copy">Fertig: kopieren</button></div>
+  <div id="msg"></div>
+  <p>Alles wird automatisch im Browser gespeichert. Am Ende auf „Fertig: kopieren“ drücken und mir den Text in den Chat einfügen.</p>
+</aside>
+<main><div id="wrap"><img id="photo" src="foto1.jpg" alt=""><svg id="svg" viewBox="0 0 2000 1126" preserveAspectRatio="none"></svg></div></main>
+
+<script>
+// all coordinates in 2000×1126 photo space, same as the website uses
+const ITEMS = [["monitor","Monitor"],["laptop","Laptop"],["tastatur","Tastatur"],["maus","Maus"],["mauspad","Mauspad"],
+  ["controller","Controller"],["logitech","Logitech-Lautsprecher (2)"],["lg-satellit","LG-Lautsprecher (2)"],["lampe","Lampe"]];
+const KEY = "umrisse-v1";
+let data = JSON.parse(localStorage.getItem(KEY) || "{}");
+ITEMS.forEach(([id]) => { if (!data[id]) data[id] = [[]]; });
+let cur = "monitor", shape = 0, drag = null, mode = "pts";
+let zoom = 1, ox = 0, oy = 0, pan = null, space = false; const wrap = document.getElementById("wrap"), main = document.querySelector("main");
+const view = () => { wrap.style.transform = `translate(${ox}px,${oy}px) scale(${zoom})`; draw(); };
+const svg = document.getElementById("svg"), NS = "http://www.w3.org/2000/svg";
+const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+
+function listItems() {
+  const box = document.getElementById("items"); box.innerHTML = "";
+  ITEMS.forEach(([id, name]) => {
+    const b = document.createElement("button"); const n = data[id].reduce((a, s) => a + s.length, 0);
+    b.innerHTML = `<span>${name}</span><small>${n} Pkt.<i class="del" title="Alle Punkte löschen">🗑</i></small>`; b.className = id === cur ? "act" : "";
+    b.onclick = () => { cur = id; shape = data[id].length - 1; draw(); }; box.appendChild(b);
+    b.querySelector(".del").onclick = e => { e.stopPropagation();
+      if (n && confirm(`Alle ${n} Punkte von „${name}“ löschen?`)) { data[id] = [[]]; if (cur === id) shape = 0; save(); draw(); } };
+  });
+}
+function draw() {
+  svg.innerHTML = "";
+  ITEMS.forEach(([id]) => data[id].forEach((pts, si) => {
+    if (pts.length < 2) return;
+    const p = document.createElementNS(NS, "polygon"); p.setAttribute("points", pts.map(q => q[0] + "," + q[1]).join(" "));
+    if (id === cur) p.classList.add("act"); svg.appendChild(p);
+    pts.forEach((q, k) => { const n = pts[(k + 1) % pts.length];
+      const mk = cls => { const l = document.createElementNS(NS, "line"); l.setAttribute("x1", q[0]); l.setAttribute("y1", q[1]); l.setAttribute("x2", n[0]); l.setAttribute("y2", n[1]); cls.forEach(c => c && l.classList.add(c)); svg.appendChild(l); return l; };
+      mk([q[2] ? "hid" : "", id === cur ? "act" : ""]);
+    });
+  }));
+  const r = 2000 / svg.getBoundingClientRect().width * 6;   // dot radius = 6 screen px
+  data[cur].forEach((pts, si) => pts.forEach((q, pi) => {
+    const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]); c.setAttribute("r", r);
+    if (pi === 0) c.classList.add("first");
+    c.addEventListener("mousedown", e => { if (e.button === 0) { drag = [si, pi]; e.stopPropagation(); } });
+    svg.appendChild(c);
+  }));
+  listItems();
+}
+const toPhoto = e => { const b = svg.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * 2000), Math.round((e.clientY - b.top) / b.height * 1126)]; };
+svg.addEventListener("mousedown", e => {
+  if (e.button !== 0 || drag || space) return;
+  const pts = data[cur][shape]; pts.push(toPhoto(e));
+  if (mode === "yel" && pts.length > 1) pts[pts.length - 2][2] = 1;   // line from the previous point to this one is hidden
+  save(); draw();
+});
+window.addEventListener("mousemove", e => { if (!drag) return; const q = data[cur][drag[0]][drag[1]], p = toPhoto(e); q[0] = p[0]; q[1] = p[1]; draw(); });
+window.addEventListener("mouseup", () => { if (drag) { drag = null; save(); } });
+// right-click deletes the point of the selected item closest to the cursor (within 25 screen px)
+main.addEventListener("contextmenu", e => {
+  e.preventDefault(); const p = toPhoto(e), px = 2000 / svg.getBoundingClientRect().width; let best = null, bd = 25 * px;
+  data[cur].forEach((pts, si) => pts.forEach((q, pi) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = [si, pi]; } }));
+  if (best) { data[cur][best[0]].splice(best[1], 1); save(); draw(); }
+});
+document.addEventListener("keydown", e => { if (e.ctrlKey && e.key.toLowerCase() === "z") { data[cur][shape].pop(); save(); draw(); } });
+document.getElementById("newShape").onclick = () => { data[cur].push([]); shape = data[cur].length - 1; save(); draw(); };
+document.getElementById("clearShape").onclick = () => { data[cur][shape] = []; save(); draw(); };
+document.getElementById("copy").onclick = async () => {
+  const out = {}; ITEMS.forEach(([id]) => { out[id] = data[id].filter(s => s.length >= 3); });
+  const txt = "UMRISSE " + JSON.stringify(out);
+  try { await navigator.clipboard.writeText(txt); document.getElementById("msg").textContent = "Kopiert. Jetzt in den Chat einfügen."; }
+  catch { prompt("Diesen Text kopieren:", txt); }
+};
+main.addEventListener("wheel", e => { e.preventDefault(); const b = main.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+  const z = Math.min(12, Math.max(0.3, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); ox = mx - (mx - ox) * z / zoom; oy = my - (my - oy) * z / zoom; zoom = z; view(); }, { passive: false });
+// hand tool: hold Space (or middle mouse) and drag with the left button to move the photo
+main.addEventListener("mousedown", e => { if (e.button === 1 || (e.button === 0 && space)) { e.preventDefault(); e.stopPropagation(); pan = [e.clientX - ox, e.clientY - oy]; document.body.classList.add("grabbing"); } }, true);
+window.addEventListener("mousemove", e => { if (pan) { ox = e.clientX - pan[0]; oy = e.clientY - pan[1]; view(); } });
+window.addEventListener("mouseup", () => { pan = null; document.body.classList.remove("grabbing"); });
+// Space must not "press" the last clicked button, so swallow it on both key events
+document.addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); space = true; document.body.classList.add("hand"); } });
+document.addEventListener("keyup", e => { if (e.code === "Space") { e.preventDefault(); space = false; document.body.classList.remove("hand"); } });
+document.querySelectorAll("aside button").forEach(b => b.addEventListener("mouseup", () => b.blur()));
+const setMode = m => { mode = m; document.body.classList.toggle("yel", m === "yel"); document.getElementById("modePts").className = m === "pts" ? "main" : ""; document.getElementById("modeYel").className = m === "yel" ? "main" : ""; draw(); };
+document.getElementById("modePts").onclick = () => setMode("pts"); document.getElementById("modeYel").onclick = () => setMode("yel");
+function fit() { const b = main.getBoundingClientRect(); zoom = Math.min(b.width / 1600, b.height / 901) * 0.96; ox = (b.width - 1600 * zoom) / 2; oy = (b.height - 901 * zoom) / 2; view(); }
+window.addEventListener("resize", fit);
+document.getElementById("photo").onload = fit; if (document.getElementById("photo").complete) fit();
+</script>
+</body>
+</html>
