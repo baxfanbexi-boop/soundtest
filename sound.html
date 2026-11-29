@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soundtest</title>
+<meta name="description" content="Soundtest: 8 Songs, aufgenommen mit dem Handy vor den Lautsprechern.">
+<style>
+  :root { --accent: 120, 120, 140; --bg: #0b0b0f; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: #f4f4f6; background: var(--bg); overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* blurred cover of the current song fills the background */
+  #backdrop { position: fixed; inset: -10%; background-size: cover; background-position: center;
+    filter: blur(70px) saturate(1.4) brightness(.45); transform: scale(1.1); opacity: 0;
+    transition: opacity 1s ease, background-image .6s ease; z-index: -2; }
+  #backdrop.on { opacity: 1; }
+  #veil { position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(ellipse at top, rgba(var(--accent), .18), transparent 60%),
+                linear-gradient(180deg, rgba(11,11,15,.2), rgba(11,11,15,.85)); transition: background 1s ease; }
+
+  header { text-align: center; padding: 64px 20px 28px; }
+  header .tag { display: inline-block; font-size: 12px; letter-spacing: .28em; text-transform: uppercase;
+    color: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 6px 14px; }
+  header h1 { font-size: clamp(38px, 7vw, 72px); font-weight: 800; letter-spacing: -.03em; margin-top: 18px; line-height: 1; }
+  header p { color: rgba(255,255,255,.6); margin-top: 14px; font-size: 16px; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 20px 180px; }
+  .card, .meta { min-width: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 26px; }
+  .card { position: relative; cursor: pointer; border-radius: 18px; padding: 12px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), background .3s, border-color .3s; outline: none; }
+  .card:hover, .card:focus-visible { transform: translateY(-6px); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
+  .card.active { background: rgba(var(--accent), .22); border-color: rgba(var(--accent), .6); }
+  .art { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
+  .card:hover .art img { transform: scale(1.05); }
+  .play { position: absolute; right: 12px; bottom: 12px; width: 52px; height: 52px; border-radius: 50%;
+    background: #fff; color: #111; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    opacity: 0; transform: translateY(10px); transition: all .3s ease; }
+  .card:hover .play, .card.active .play, .card:focus-visible .play { opacity: 1; transform: none; }
+  .play svg { width: 22px; height: 22px; }
+  .num { position: absolute; left: 12px; top: 12px; font-size: 12px; font-weight: 700; letter-spacing: .1em;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(6px); padding: 4px 9px; border-radius: 999px; }
+  .meta { padding: 14px 4px 4px; }
+  .meta h3 { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta p { font-size: 14px; color: rgba(255,255,255,.6); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bars { display: none; gap: 3px; align-items: flex-end; height: 14px; margin-left: 8px; }
+  .card.active.playing .bars { display: inline-flex; }
+  .bars i { width: 3px; background: rgb(var(--accent)); filter: brightness(1.6); animation: eq 1s ease-in-out infinite; }
+  .bars i:nth-child(2) { animation-delay: -.3s; } .bars i:nth-child(3) { animation-delay: -.6s; }
+  @keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
+
+  /* player bar */
+  #player { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 140%); width: min(920px, calc(100% - 28px));
+    display: grid; grid-template-columns: 64px 1fr auto; gap: 16px; align-items: center;
+    padding: 12px 18px 12px 12px; border-radius: 20px; background: rgba(20,20,26,.72);
+    backdrop-filter: blur(24px) saturate(1.4); border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  #player.show { transform: translate(-50%, 0); }
+  #player img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
+  .pinfo { min-width: 0; }
+  .pinfo .t { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pinfo .a { font-size: 13px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seek { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 4px; cursor: pointer;
+    background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255,255,255,.18) var(--p, 0%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.15); }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+  .ctrl { display: flex; align-items: center; gap: 6px; }
+  .ctrl button { background: none; border: 0; color: #fff; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; transition: background .2s; }
+  .ctrl button:hover { background: rgba(255,255,255,.1); }
+  .ctrl button.main { width: 50px; height: 50px; background: #fff; color: #111; }
+  .ctrl button.main:hover { background: #e8e8e8; }
+  .ctrl svg { width: 20px; height: 20px; }
+
+  footer { text-align: center; color: rgba(255,255,255,.4); font-size: 13px; padding: 10px 20px 40px; line-height: 1.7; }
+
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }  /* minmax(0) so long titles can't widen the columns past the screen */
+    .card { padding: 8px; border-radius: 14px; }
+    .play { opacity: 1; transform: none; width: 42px; height: 42px; }
+    #player { grid-template-columns: 48px 1fr auto; gap: 10px; }
+    #player img { width: 48px; height: 48px; }
+    .ctrl .skip { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="backdrop"></div><div id="veil"></div>
+
+<header>
+  <a href="./" style="position:absolute;left:20px;top:20px;color:rgba(255,255,255,.7);text-decoration:none;font-size:14px">&larr; Setup</a>
+  <span class="tag">Soundtest</span>
+  <h1>Mein Soundsystem</h1>
+  <p>8 Songs, mit dem Handy vor den Lautsprechern aufgenommen. Unverändert, direkt hier anhören.</p>
+</header>
+
+<main><div class="grid" id="grid"></div></main>
+
+<footer>Logitech Z906 · LG BH7220B · Genius SW-2.1 850 (DIY-Verstärker)<br>Aufgenommen mit Samsung Galaxy S25 Ultra · AAC 256 kbit/s · 48 kHz</footer>
+
+<div id="player" aria-live="polite">
+  <img id="pArt" alt="">
+  <div class="pinfo">
+    <div class="t" id="pTitle"></div><div class="a" id="pArtist"></div>
+    <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="1000" value="0" aria-label="Position"><span id="dur">0:00</span></div>
+  </div>
+  <div class="ctrl">
+    <button class="skip" id="prev" aria-label="Vorheriger"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button class="main" id="toggle" aria-label="Abspielen"><svg id="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="skip" id="next" aria-label="Nächster"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const SONGS = [
+  ["starboy", "Starboy", "The Weeknd feat. Daft Punk"],
+  ["darkhorse", "Dark Horse", "Katy Perry feat. Juicy J"],
+  ["kingsqueens", "Kings & Queens", "Ava Max"],
+  ["cradles", "Cradles (Super Slowed)", "Sub Urban"],
+  ["lovely", "lovely", "Billie Eilish & Khalid"],
+  ["badguy", "bad guy", "Billie Eilish"],
+  ["blow", "Blow", "Kesha"],
+  ["himandi", "Him & I", "G-Eazy & Halsey"],
+];
+const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+const $ = id => document.getElementById(id), audio = $("audio"), grid = $("grid");
+let cur = -1;
+
+SONGS.forEach(([k, t, a], i) => {
+  const c = document.createElement("div");
+  c.className = "card"; c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", `${t} von ${a} abspielen`);
+  c.innerHTML = `<div class="art"><img src="${k}.jpg" alt="" loading="lazy"><span class="num">${String(i + 1).padStart(2, "0")}</span>
+    <span class="play"><svg viewBox="0 0 24 24" fill="currentColor">${PLAY}</svg></span></div>
+    <div class="meta"><h3>${t}<span class="bars"><i></i><i></i><i></i></span></h3><p>${a}</p></div>`;
+  c.onclick = () => i === cur ? toggle() : load(i, true);
+  c.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.onclick(); } };
+  grid.appendChild(c);
+});
+
+// average colour of a cover -> accent for highlights and the backdrop tint
+function accent(img) {
+  try {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 24;
+    const x = cv.getContext("2d"); x.drawImage(img, 0, 0, 24, 24);
+    const d = x.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { const s = Math.max(d[i], d[i+1], d[i+2]) - Math.min(d[i], d[i+1], d[i+2]); const w = 1 + s / 40; r += d[i] * w; g += d[i+1] * w; b += d[i+2] * w; n += w; }
+    return [r / n, g / n, b / n].map(v => Math.round(Math.min(255, v * 1.25))).join(", ");
+  } catch { return "120, 120, 140"; }
+}
+
+function load(i, autoplay) {
+  cur = i; const [k, t, a] = SONGS[i];
+  audio.src = `${k}.m4a`;
+  $("pArt").src = `${k}.jpg`; $("pTitle").textContent = t; $("pArtist").textContent = a;
+  $("player").classList.add("show");
+  const bd = $("backdrop"); bd.style.backgroundImage = `url(${k}.jpg)`; bd.classList.add("on");
+  const img = new Image(); img.onload = () => document.documentElement.style.setProperty("--accent", accent(img)); img.src = `${k}.jpg`;
+  [...grid.children].forEach((c, j) => c.classList.toggle("active", j === i));
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t, artist: a, artwork: [{ src: `${k}.jpg`, sizes: "1000x1000", type: "image/jpeg" }] });
+  if (autoplay) audio.play();
+}
+const toggle = () => audio.paused ? audio.play() : audio.pause();
+const step = d => load((cur + d + SONGS.length) % SONGS.length, true);
+$("toggle").onclick = toggle; $("next").onclick = () => step(1); $("prev").onclick = () => step(-1);
+
+const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
+const sync = () => { const p = audio.duration ? audio.currentTime / audio.duration : 0; $("bar").value = p * 1000; $("bar").style.setProperty("--p", p * 100 + "%"); $("cur").textContent = fmt(audio.currentTime); $("dur").textContent = fmt(audio.duration); };
+audio.ontimeupdate = sync; audio.onloadedmetadata = sync;
+$("bar").oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
+const state = () => { const playing = !audio.paused; $("ico").innerHTML = playing ? PAUSE : PLAY; $("toggle").setAttribute("aria-label", playing ? "Pause" : "Abspielen");
+  [...grid.children].forEach((c, j) => { const on = playing && j === cur; c.classList.toggle("playing", on); c.querySelector(".play svg").innerHTML = on ? PAUSE : PLAY; }); };
+audio.onplay = state; audio.onpause = state; audio.onended = () => step(1);
+document.addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body && cur >= 0) { e.preventDefault(); toggle(); } });
+</script>
+</body>
+</html>

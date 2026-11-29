@@ -3,182 +3,216 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soundtest</title>
-<meta name="description" content="Soundtest: 8 Songs, aufgenommen mit dem Handy vor den Lautsprechern.">
+<title>Mein Setup</title>
+<meta name="description" content="Mein Schreibtisch-Setup: jedes Teil zum Anklicken, dazu ein Soundtest.">
 <style>
-  :root { --accent: 120, 120, 140; --bg: #0b0b0f; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-    color: #f4f4f6; background: var(--bg); overflow-x: hidden;
-    -webkit-font-smoothing: antialiased;
-  }
-  /* blurred cover of the current song fills the background */
-  #backdrop { position: fixed; inset: -10%; background-size: cover; background-position: center;
-    filter: blur(70px) saturate(1.4) brightness(.45); transform: scale(1.1); opacity: 0;
-    transition: opacity 1s ease, background-image .6s ease; z-index: -2; }
-  #backdrop.on { opacity: 1; }
-  #veil { position: fixed; inset: 0; z-index: -1;
-    background: radial-gradient(ellipse at top, rgba(var(--accent), .18), transparent 60%),
-                linear-gradient(180deg, rgba(11,11,15,.2), rgba(11,11,15,.85)); transition: background 1s ease; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #f4f4f6; background: #0b0b0f;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; }
 
-  header { text-align: center; padding: 64px 20px 28px; }
-  header .tag { display: inline-block; font-size: 12px; letter-spacing: .28em; text-transform: uppercase;
-    color: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 6px 14px; }
-  header h1 { font-size: clamp(38px, 7vw, 72px); font-weight: 800; letter-spacing: -.03em; margin-top: 18px; line-height: 1; }
-  header p { color: rgba(255,255,255,.6); margin-top: 14px; font-size: 16px; }
+  /* hero: the photo melts into the page instead of sitting on it as a box */
+  .hero { position: relative; max-width: 1500px; margin: 0 auto; }
+  .hero-top { position: absolute; z-index: 3; left: 0; right: 0; top: 0; text-align: center; padding: 42px 20px 0; pointer-events: none; }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.6);
+    border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 6px 14px; background: rgba(11,11,15,.35); backdrop-filter: blur(6px); }
+  h1 { font-size: clamp(36px, 6.5vw, 84px); font-weight: 800; letter-spacing: -.03em; margin-top: 14px; line-height: 1;
+    text-shadow: 0 6px 40px rgba(0,0,0,.6); }
+  .hint { margin-top: 10px; color: rgba(255,255,255,.65); font-size: 15px; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+  .stage { position: relative; }
+  .stage img { display: block; width: 100%; height: auto;
+    -webkit-mask-image: radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%);
+            mask-image: radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%);
+    filter: saturate(1.05) contrast(1.04); }
+  .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(11,11,15,.85) 0%, transparent 22%, transparent 78%, #0b0b0f 100%); }
 
-  main { max-width: 1180px; margin: 0 auto; padding: 12px 20px 180px; }
-  .card, .meta { min-width: 0; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 26px; }
-  .card { position: relative; cursor: pointer; border-radius: 18px; padding: 12px;
-    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
-    transition: transform .35s cubic-bezier(.2,.8,.2,1), background .3s, border-color .3s; outline: none; }
-  .card:hover, .card:focus-visible { transform: translateY(-6px); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
-  .card.active { background: rgba(var(--accent), .22); border-color: rgba(var(--accent), .6); }
-  .art { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
-  .art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
-  .card:hover .art img { transform: scale(1.05); }
-  .play { position: absolute; right: 12px; bottom: 12px; width: 52px; height: 52px; border-radius: 50%;
-    background: #fff; color: #111; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.4);
-    opacity: 0; transform: translateY(10px); transition: all .3s ease; }
-  .card:hover .play, .card.active .play, .card:focus-visible .play { opacity: 1; transform: none; }
-  .play svg { width: 22px; height: 22px; }
-  .num { position: absolute; left: 12px; top: 12px; font-size: 12px; font-weight: 700; letter-spacing: .1em;
-    background: rgba(0,0,0,.55); backdrop-filter: blur(6px); padding: 4px 9px; border-radius: 999px; }
-  .meta { padding: 14px 4px 4px; }
-  .meta h3 { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta p { font-size: 14px; color: rgba(255,255,255,.6); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bars { display: none; gap: 3px; align-items: flex-end; height: 14px; margin-left: 8px; }
-  .card.active.playing .bars { display: inline-flex; }
-  .bars i { width: 3px; background: rgb(var(--accent)); filter: brightness(1.6); animation: eq 1s ease-in-out infinite; }
-  .bars i:nth-child(2) { animation-delay: -.3s; } .bars i:nth-child(3) { animation-delay: -.6s; }
-  @keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
+  /* hotspots: invisible areas over each item, a pulsing dot marks them */
+  .spot { position: absolute; z-index: 2; cursor: pointer; border-radius: 14px; border: 0; background: transparent;
+    transition: background .25s, box-shadow .25s; }
+  .spot:hover, .spot:focus-visible { background: rgba(255,255,255,.08); box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 0 40px rgba(170,140,255,.35); outline: none; }
+  .spot .dot { position: absolute; left: var(--dx, 50%); top: var(--dy, 50%); width: 18px; height: 18px; margin: -9px 0 0 -9px;
+    border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.25), 0 4px 14px rgba(0,0,0,.6); }
+  .spot .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #fff; animation: ping 2.2s ease-out infinite; }
+  .spot .lbl { position: absolute; left: var(--dx, 50%); top: var(--dy, 50%); transform: translate(-50%, -150%); white-space: nowrap;
+    font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(15,15,20,.85); backdrop-filter: blur(8px);
+    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .spot:hover .lbl, .spot:focus-visible .lbl { opacity: 1; transform: translate(-50%, -175%); }
+  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+  .spot.back { z-index: 1; }
 
-  /* player bar */
-  #player { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 140%); width: min(920px, calc(100% - 28px));
-    display: grid; grid-template-columns: 64px 1fr auto; gap: 16px; align-items: center;
-    padding: 12px 18px 12px 12px; border-radius: 20px; background: rgba(20,20,26,.72);
-    backdrop-filter: blur(24px) saturate(1.4); border: 1px solid rgba(255,255,255,.1);
-    box-shadow: 0 20px 60px rgba(0,0,0,.5); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
-  #player.show { transform: translate(-50%, 0); }
-  #player img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
-  .pinfo { min-width: 0; }
-  .pinfo .t { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pinfo .a { font-size: 13px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .seek { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; }
-  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 4px; cursor: pointer;
-    background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255,255,255,.18) var(--p, 0%)); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.15); }
-  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
-  .ctrl { display: flex; align-items: center; gap: 6px; }
-  .ctrl button { background: none; border: 0; color: #fff; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; transition: background .2s; }
-  .ctrl button:hover { background: rgba(255,255,255,.1); }
-  .ctrl button.main { width: 50px; height: 50px; background: #fff; color: #111; }
-  .ctrl button.main:hover { background: #e8e8e8; }
-  .ctrl svg { width: 20px; height: 20px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 10px 20px 60px; }
+  h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 40px 0 6px; }
+  .sub { color: rgba(255,255,255,.55); margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 18px; }
+  .card { cursor: pointer; border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+    transition: transform .3s cubic-bezier(.2,.8,.2,1), border-color .3s; min-width: 0; text-align: left; color: inherit; font: inherit; }
+  .card:hover, .card:focus-visible { transform: translateY(-5px); border-color: rgba(255,255,255,.2); outline: none; }
+  .card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  .card div { padding: 12px 14px 14px; }
+  .card b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card span { font-size: 13px; color: rgba(255,255,255,.55); }
 
-  footer { text-align: center; color: rgba(255,255,255,.4); font-size: 13px; padding: 10px 20px 40px; line-height: 1.7; }
+  .sound { display: flex; align-items: center; gap: 22px; margin-top: 46px; padding: 26px; border-radius: 22px; text-decoration: none;
+    background: linear-gradient(120deg, rgba(160,110,255,.22), rgba(255,90,120,.14)); border: 1px solid rgba(255,255,255,.12);
+    transition: transform .3s, border-color .3s; }
+  .sound:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.3); }
+  .sound .ico { flex: none; width: 64px; height: 64px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; }
+  .sound h3 { font-size: 22px; } .sound p { color: rgba(255,255,255,.7); margin-top: 4px; }
+  footer { text-align: center; color: rgba(255,255,255,.35); font-size: 13px; padding: 20px; }
 
-  @media (max-width: 560px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }  /* minmax(0) so long titles can't widen the columns past the screen */
-    .card { padding: 8px; border-radius: 14px; }
-    .play { opacity: 1; transform: none; width: 42px; height: 42px; }
-    #player { grid-template-columns: 48px 1fr auto; gap: 10px; }
-    #player img { width: 48px; height: 48px; }
-    .ctrl .skip { display: none; }
+  /* product sheet */
+  .sheet { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px;
+    background: rgba(5,5,8,.6); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .sheet.open { opacity: 1; pointer-events: auto; }
+  .panel { width: min(880px, 100%); max-height: 100%; overflow: auto; border-radius: 24px; background: #15151b;
+    border: 1px solid rgba(255,255,255,.1); box-shadow: 0 30px 90px rgba(0,0,0,.6);
+    display: grid; grid-template-columns: 1fr 1fr; transform: translateY(24px) scale(.98); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  .sheet.open .panel { transform: none; }
+  .panel img { width: 100%; height: 100%; min-height: 300px; object-fit: cover; display: block; }
+  .info { padding: 30px 28px; position: relative; }
+  .info .kat { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+  .info h3 { font-size: 28px; line-height: 1.15; margin-top: 8px; letter-spacing: -.01em; }
+  .info p { color: rgba(255,255,255,.72); line-height: 1.6; margin-top: 14px; }
+  .info ul { list-style: none; margin-top: 18px; display: grid; gap: 8px; }
+  .info li { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .info li span:first-child { color: rgba(255,255,255,.5); } .info li span:last-child { text-align: right; }
+  .buy { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; padding: 12px 20px; border-radius: 999px;
+    background: #fff; color: #111; font-weight: 700; text-decoration: none; transition: transform .2s; }
+  .buy:hover { transform: translateY(-2px); }
+  .nobuy { margin-top: 24px; font-size: 14px; color: rgba(255,255,255,.5); }
+  .x { position: absolute; right: 16px; top: 16px; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(255,255,255,.08); color: #fff; font-size: 20px; }
+  .x:hover { background: rgba(255,255,255,.16); }
+
+  @media (max-width: 700px) {
+    .hero-top { position: static; padding: 34px 20px 4px; }
+    .stage img { -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 85%, transparent);
+                         mask-image: linear-gradient(180deg, transparent, #000 12%, #000 85%, transparent); }
+    .stage::after { display: none; }
+    .spot .dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+    .spot .lbl { display: none; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .panel { grid-template-columns: 1fr; }
+    .panel img { min-height: 0; aspect-ratio: 4/3; }
+    .sound { flex-direction: column; text-align: center; }
   }
 </style>
 </head>
 <body>
-<div id="backdrop"></div><div id="veil"></div>
 
-<header>
-  <span class="tag">Soundtest</span>
-  <h1>Mein Soundsystem</h1>
-  <p>8 Songs, mit dem Handy vor den Lautsprechern aufgenommen. Unverändert, direkt hier anhören.</p>
-</header>
-
-<main><div class="grid" id="grid"></div></main>
-
-<footer>Logitech Z906 · LG BH7220B · Genius SW-2.1 850 (DIY-Verstärker)<br>Aufgenommen mit Samsung Galaxy S25 Ultra · AAC 256 kbit/s · 48 kHz</footer>
-
-<div id="player" aria-live="polite">
-  <img id="pArt" alt="">
-  <div class="pinfo">
-    <div class="t" id="pTitle"></div><div class="a" id="pArtist"></div>
-    <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="1000" value="0" aria-label="Position"><span id="dur">0:00</span></div>
+<section class="hero">
+  <div class="hero-top">
+    <span class="tag">Mein Setup</span>
+    <h1>Schreibtisch</h1>
+    <p class="hint">Tippe auf ein Teil, um mehr zu erfahren</p>
   </div>
-  <div class="ctrl">
-    <button class="skip" id="prev" aria-label="Vorheriger"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-    <button class="main" id="toggle" aria-label="Abspielen"><svg id="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
-    <button class="skip" id="next" aria-label="Nächster"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+  <div class="stage" id="stage"><img src="setup.jpg" alt="Mein Schreibtisch-Setup" width="2000" height="1126"></div>
+</section>
+
+<main>
+  <a class="sound" href="sound.html">
+    <span class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+    <span><h3>Soundtest anhören</h3><p>8 Songs, über das Soundsystem mit dem Handy aufgenommen.</p></span>
+  </a>
+  <h2>Alle Teile</h2>
+  <p class="sub">Auch die, die man auf dem Foto nicht sieht.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<footer>Alles selbst zusammengestellt.</footer>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="panel">
+    <img id="sImg" alt="">
+    <div class="info">
+      <button class="x" id="close" aria-label="Schließen">&times;</button>
+      <div class="kat" id="sKat"></div>
+      <h3 id="sTitle"></h3>
+      <p id="sText"></p>
+      <ul id="sFacts"></ul>
+      <div id="sBuy"></div>
+    </div>
   </div>
 </div>
 
-<audio id="audio" preload="metadata"></audio>
-
 <script>
-const SONGS = [
-  ["starboy", "Starboy", "The Weeknd feat. Daft Punk"],
-  ["darkhorse", "Dark Horse", "Katy Perry feat. Juicy J"],
-  ["kingsqueens", "Kings & Queens", "Ava Max"],
-  ["cradles", "Cradles (Super Slowed)", "Sub Urban"],
-  ["lovely", "lovely", "Billie Eilish & Khalid"],
-  ["badguy", "bad guy", "Billie Eilish"],
-  ["blow", "Blow", "Kesha"],
-  ["himandi", "Him & I", "G-Eazy & Halsey"],
+// box = [x, y, w, h] in % of the photo; dot = marker position inside the box (%); back = sits behind other spots
+const ITEMS = [
+  { id: "monitor", kat: "Monitor", name: "Samsung SyncMaster 245B", img: "p-monitor.jpg", box: [0, 21, 41, 52], dot: [50, 45],
+    text: "24-Zoll-Monitor mit 1920 × 1200 Pixeln im 16:10-Format. Steht schräg zur Mitte gedreht links auf dem Tisch.",
+    facts: [["Diagonale", "24 Zoll (61 cm)"], ["Auflösung", "1920 × 1200"], ["Fuß", "rund, Ø 25 cm"]] },
+  { id: "laptop", kat: "Laptop", name: "Lenovo IdeaPad 5 15ITL05", img: "p-laptop.jpg", box: [47.5, 39, 20, 29], dot: [50, 40],
+    text: "Das Herz des Setups. Aluminiumgehäuse in Graphitgrau, Intel Core der 11. Generation, Laden über USB-C.",
+    facts: [["Modell", "82FG009BGE"], ["Display", "15,6 Zoll, Full HD"], ["Maße", "35,7 × 23,3 × 1,8 cm"]] },
+  { id: "tastatur", kat: "Tastatur", name: "KOORUI 75 % Mechanische Tastatur", img: "p-tastatur.jpg", box: [47, 70, 25, 9], dot: [50, 50],
+    text: "Kompakte 75-%-Tastatur mit deutschem Layout, Drehknopf für die Lautstärke und kaltweißer Beleuchtung.",
+    facts: [["Layout", "Deutsch (QWERTZ), 75 %"], ["Extra", "Drehknopf"], ["Maße", "32,5 × 13,5 × 2 cm"]],
+    buy: ["Amazon", "https://www.amazon.de/dp/B0CJLMR1FZ"] },
+  { id: "maus", kat: "Maus", name: "ASUS TUF Gaming M3 Gen II", img: "p-maus.jpg", box: [79.5, 70, 8, 10], dot: [50, 50],
+    text: "Ultraleichte Gaming-Maus mit nur 59 g, wasser- und staubgeschützt nach IP56, beleuchtetes TUF-Logo.",
+    facts: [["Gewicht", "59 g"], ["Sensor", "bis 8000 dpi"], ["Maße", "12,3 × 6,8 × 4 cm"]],
+    buy: ["ASUS", "https://www.asus.com/de/accessories/mice-and-mouse-pads/tuf-gaming/tuf-gaming-m3-gen-ii/"] },
+  { id: "mauspad", kat: "Mauspad", name: "NATOL NT-MP01 XXL", img: "p-mauspad.jpg", box: [36, 70, 64, 23], dot: [92, 72], back: true,
+    text: "Großes Schreibtisch-Mauspad aus Neopren mit vernähtem Rand, unter Tastatur und Maus.",
+    facts: [["Maße", "80 × 30 × 0,4 cm"], ["Material", "Neopren, Stoff"]],
+    buy: ["Amazon", "https://www.amazon.de/s?k=NATOL+NT-MP01+Mauspad"] },
+  { id: "controller", kat: "Controller", name: "GameSir Nova 2 Lite", img: "p-controller.jpg", box: [22.5, 67, 11, 12], dot: [50, 50],
+    text: "Kabelloser Controller für PC, Switch und Handy mit Hall-Effekt-Sticks, die nicht driften.",
+    facts: [["Verbindung", "2,4 GHz, Bluetooth, Kabel"], ["Sticks", "Hall-Effekt"], ["Farbe", "Midnight Gray"]],
+    buy: ["GameSir", "https://gamesir.com/products/gamesir-nova-2-lite"] },
+  { id: "lg-satellit", kat: "Lautsprecher", name: "LG S72B1-S Satelliten", img: "p-lg-satellit.jpg", box: [31.5, 55, 8.5, 17], dot: [50, 45],
+    text: "Die glänzenden Satelliten aus der LG-Heimkinoanlage BH7220B, auf kippbaren Standfüßen.",
+    facts: [["Herkunft", "LG BH7220B (5.1)"], ["Maße", "9 × 7,5 × 11,5 cm"], ["Zustand", "gebraucht"]] },
+  { id: "logitech", kat: "Lautsprecher", name: "Logitech Z906 Satelliten", img: "p-logitech.jpg", box: [38, 50, 7.5, 19], dot: [50, 45],
+    text: "THX-zertifizierte Satelliten aus dem Logitech-Z906-System, je einer links und rechts.",
+    facts: [["System", "Logitech Z906 5.1, 500 W RMS"], ["Maße", "10 × 9,4 × 16,6 cm"], ["Zertifikat", "THX"]],
+    buy: ["Logitech", "https://www.logitech.com/de-de/products/speakers/z906-surround-sound-system.980-000468.html"] },
+  { id: "logitech", kat: "Lautsprecher", name: "Logitech Z906 Satelliten", box: [71, 48, 7.5, 18], dot: [50, 45], dup: true },
+  { id: "lg-satellit", kat: "Lautsprecher", name: "LG S72B1-S Satelliten", box: [77.5, 51, 7.5, 17], dot: [50, 45], dup: true },
+  { id: "lampe", kat: "Lampe", name: "Ultra Light UL0019 LED-Klemmleuchte", img: "p-lampe.jpg", box: [49.5, 8, 41, 6], dot: [16, 50],
+    text: "Dimmbare LED-Schreibtischleuchte mit Schwanenhals, Tischklemme, 3 Lichtfarben und 5 Helligkeitsstufen.",
+    facts: [["Leistung", "9 W LED"], ["Lichtfarben", "3"], ["Helligkeit", "5 Stufen"]] },
+  { id: "lampe", kat: "Lampe", name: "Ultra Light UL0019 LED-Klemmleuchte", box: [84, 14, 5, 52], dot: [50, 60], dup: true },
+  { id: "subwoofer", kat: "Subwoofer", name: "LG Subwoofer (BH7220B)", img: "p-subwoofer.jpg", hidden: true,
+    text: "Der passive Subwoofer aus der LG-Anlage, in Hochglanzschwarz. Steht neben dem Tisch auf dem Boden.",
+    facts: [["Herkunft", "LG BH7220B (5.1)"], ["Zustand", "gebraucht"]] },
+  { id: "verstaerker", kat: "Verstärker", name: "DIY-Verstärker (Genius SW-2.1 850)", img: "p-verstaerker.jpg", hidden: true,
+    text: "Umgebaut aus einem Genius SW-2.1 850: Subwoofer ausgebaut, Gehäuse halbiert und unter die Tischplatte geschraubt. Er treibt den LG-Subwoofer an.",
+    facts: [["Basis", "Genius SW-2.1 850"], ["Maße", "17 × 12,5 × 20 cm"], ["Ort", "unter dem Tisch"]] },
 ];
-const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
-const $ = id => document.getElementById(id), audio = $("audio"), grid = $("grid");
-let cur = -1;
+const BY_ID = {}; ITEMS.forEach(i => { if (!i.dup) BY_ID[i.id] = i; });
 
-SONGS.forEach(([k, t, a], i) => {
-  const c = document.createElement("div");
-  c.className = "card"; c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", `${t} von ${a} abspielen`);
-  c.innerHTML = `<div class="art"><img src="${k}.jpg" alt="" loading="lazy"><span class="num">${String(i + 1).padStart(2, "0")}</span>
-    <span class="play"><svg viewBox="0 0 24 24" fill="currentColor">${PLAY}</svg></span></div>
-    <div class="meta"><h3>${t}<span class="bars"><i></i><i></i><i></i></span></h3><p>${a}</p></div>`;
-  c.onclick = () => i === cur ? toggle() : load(i, true);
-  c.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.onclick(); } };
-  grid.appendChild(c);
+const stage = document.getElementById("stage");
+ITEMS.filter(i => i.box).sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0)).forEach(i => {
+  const s = document.createElement("button"); const [x, y, w, h] = i.box;
+  s.className = "spot" + (i.back ? " back" : ""); s.setAttribute("aria-label", i.name);
+  s.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;--dx:${i.dot[0]}%;--dy:${i.dot[1]}%`;
+  s.innerHTML = `<span class="dot"></span><span class="lbl">${i.name}</span>`;
+  s.onclick = () => open(i.id); stage.appendChild(s);
 });
 
-// average colour of a cover -> accent for highlights and the backdrop tint
-function accent(img) {
-  try {
-    const cv = document.createElement("canvas"); cv.width = cv.height = 24;
-    const x = cv.getContext("2d"); x.drawImage(img, 0, 0, 24, 24);
-    const d = x.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0, n = 0;
-    for (let i = 0; i < d.length; i += 4) { const s = Math.max(d[i], d[i+1], d[i+2]) - Math.min(d[i], d[i+1], d[i+2]); const w = 1 + s / 40; r += d[i] * w; g += d[i+1] * w; b += d[i+2] * w; n += w; }
-    return [r / n, g / n, b / n].map(v => Math.round(Math.min(255, v * 1.25))).join(", ");
-  } catch { return "120, 120, 140"; }
-}
+const grid = document.getElementById("grid");
+Object.values(BY_ID).forEach(i => {
+  const c = document.createElement("button"); c.className = "card";
+  c.innerHTML = `<img src="${i.img}" alt="" loading="lazy"><div><b>${i.name}</b><span>${i.kat}${i.hidden ? " · nicht im Bild" : ""}</span></div>`;
+  c.onclick = () => open(i.id); grid.appendChild(c);
+});
 
-function load(i, autoplay) {
-  cur = i; const [k, t, a] = SONGS[i];
-  audio.src = `${k}.m4a`;
-  $("pArt").src = `${k}.jpg`; $("pTitle").textContent = t; $("pArtist").textContent = a;
-  $("player").classList.add("show");
-  const bd = $("backdrop"); bd.style.backgroundImage = `url(${k}.jpg)`; bd.classList.add("on");
-  const img = new Image(); img.onload = () => document.documentElement.style.setProperty("--accent", accent(img)); img.src = `${k}.jpg`;
-  [...grid.children].forEach((c, j) => c.classList.toggle("active", j === i));
-  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t, artist: a, artwork: [{ src: `${k}.jpg`, sizes: "1000x1000", type: "image/jpeg" }] });
-  if (autoplay) audio.play();
+const sheet = document.getElementById("sheet"); let last = null;
+function open(id) {
+  const i = BY_ID[id]; last = document.activeElement;
+  document.getElementById("sImg").src = i.img; document.getElementById("sKat").textContent = i.kat;
+  document.getElementById("sTitle").textContent = i.name; document.getElementById("sText").textContent = i.text;
+  document.getElementById("sFacts").innerHTML = i.facts.map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`).join("");
+  document.getElementById("sBuy").innerHTML = i.buy
+    ? `<a class="buy" href="${i.buy[1]}" target="_blank" rel="noopener">Bei ${i.buy[0]} ansehen <span aria-hidden="true">&#8599;</span></a>`
+    : `<p class="nobuy">Nicht mehr neu erhältlich.</p>`;
+  sheet.classList.add("open"); document.getElementById("close").focus();
 }
-const toggle = () => audio.paused ? audio.play() : audio.pause();
-const step = d => load((cur + d + SONGS.length) % SONGS.length, true);
-$("toggle").onclick = toggle; $("next").onclick = () => step(1); $("prev").onclick = () => step(-1);
-
-const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
-const sync = () => { const p = audio.duration ? audio.currentTime / audio.duration : 0; $("bar").value = p * 1000; $("bar").style.setProperty("--p", p * 100 + "%"); $("cur").textContent = fmt(audio.currentTime); $("dur").textContent = fmt(audio.duration); };
-audio.ontimeupdate = sync; audio.onloadedmetadata = sync;
-$("bar").oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
-const state = () => { const playing = !audio.paused; $("ico").innerHTML = playing ? PAUSE : PLAY; $("toggle").setAttribute("aria-label", playing ? "Pause" : "Abspielen");
-  [...grid.children].forEach((c, j) => { const on = playing && j === cur; c.classList.toggle("playing", on); c.querySelector(".play svg").innerHTML = on ? PAUSE : PLAY; }); };
-audio.onplay = state; audio.onpause = state; audio.onended = () => step(1);
-document.addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body && cur >= 0) { e.preventDefault(); toggle(); } });
+function close() { sheet.classList.remove("open"); if (last) last.focus(); }
+document.getElementById("close").onclick = close;
+sheet.onclick = e => { if (e.target === sheet) close(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 </script>
 </body>
 </html>
